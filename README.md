@@ -21,7 +21,7 @@ William N. King.
 - **Does not own.** Governance seats or quorum, evidence ownership (TIE, HERALD and CCC keep their roles), or any live AI call (no credential exists, so the WATCHER_MCU path has never run).
 - **Depends on.** The standard library only. WATCHER_MCU through an adapter that has only been tested offline.
 - **Depended on by.** UNKNOWN (not inspected here).
-- **Fail behavior.** Closed on chain damage (`verify()` detects edited, deleted or reordered events) and on policy violations before a provider call. Weaker: per `docs/SECURITY.md`, with no signer and no anchor, someone who can rewrite the whole file can recompute the chain and produce a log that still validates; a signer whose key they lack, or an anchor, detects that.
+- **Fail behavior.** Closed on chain damage (`verify()` detects edited events, reordered events and deletion from the middle of the chain; deleting the last events is not detected unless an anchor of the head is set, see `docs/SECURITY.md`) and on policy violations before a provider call. Weaker: per `docs/SECURITY.md`, with no signer and no anchor, someone who can rewrite the whole file can recompute the chain and produce a log that still validates; a signer whose key they lack, or an anchor, detects that.
 
 ## What is implemented
 
@@ -30,7 +30,7 @@ William N. King.
 | `research_lab.canonical` | Canonical JSON (sorted keys, compact, ASCII, NFC strings, non-finite floats refused, strict types) and full SHA-256 digests | implemented |
 | `research_lab.clock` | Injected clocks: `FixedClock`, `StepClock`, `SystemClock`. Timestamps are second-precision UTC strings | implemented |
 | `research_lab.records` | `Actor` (HUMAN, AI, SYSTEM, EXTERNAL, optional provider and model family), `Kind` (13 kinds), `EvidenceLabel`, immutable versioned `Record` envelope with stable entity id, version, tenant, body, origin, created_at, parents, provenance, disposition, full content digest and full entity digest | implemented |
-| `research_lab.store` | Append-only SQLite event log, hash chained with full SHA-256, genesis with tenant, schema version, governance issuers and entitled principals; `verify()` detects edited payload, deleted event, reordered event, sequence gap, wrong tenant, second genesis; `Signer` and `Anchor` protocols; `HmacSigner` (explicit key of at least 32 bytes, key id label, no default); `MemoryAnchor`; tenant scoping and default-deny principal check at open; no update or delete API; SQLite triggers refuse UPDATE and DELETE | implemented |
+| `research_lab.store` | Append-only SQLite event log, hash chained with full SHA-256, genesis with tenant, schema version, governance issuers and entitled principals; `verify()` detects edited payload, deleted event (but not deleted tail events without an anchor), reordered event, sequence gap, wrong tenant, second genesis; `Signer` and `Anchor` protocols; `HmacSigner` (explicit key of at least 32 bytes, key id label, no default); `MemoryAnchor`; tenant scoping and default-deny principal check at open; no update or delete API; SQLite triggers refuse UPDATE and DELETE | implemented |
 | `research_lab.graph` | Materialized nodes, typed edges and run states rebuilt from the log; edge table of allowed (from kind, edge, to kind); queries: children, ancestors, history, contradictions of a hypothesis, open threads, traceability from objective to capability proposal (partial chains reported as partial) | implemented |
 | `research_lab.lifecycle` | Thread statuses (OPEN, DEFERRED, CLOSED, SUPERSEDED, REJECTED, REOPENED), finding stages (PROPOSED, REVIEWED, REPRODUCED, RECOMMENDED, ACCEPTED, ADMITTED, WITHDRAWN), transition tables, lab versus governance authority checks, self-review refusal | implemented |
 | `research_lab.lab` | The write path: add, link, transition, govern, supersede, verify. Verifies the chain before trusting a store it opens | implemented |
@@ -167,7 +167,7 @@ Each rule has positive and negative tests under `tests/`.
 * A rejected hypothesis that gains new supporting evidence keeps its full rejection history.
   Nothing is deleted; superseded, rejected, withdrawn and failed items stay queryable.
 * The store is the only writer. There is no update or delete API. `verify()` recomputes every
-  hash and detects edits, deletions, reordering, gaps and a wrong tenant
+  hash and detects edits, deletions (except the last events, which need an anchor), reordering, gaps and a wrong tenant
   (`tests/test_store.py`).
 * The store is the single enforcement point. Every append is validated against the real
   head inside the store's write transaction (catch-up, check, insert), so a stale second
