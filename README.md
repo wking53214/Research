@@ -4,7 +4,7 @@ A governed research laboratory kept as a durable, tamper-evident, resumable rese
 objectives, questions, hypotheses, sources, evidence, experiments, findings, contradictions,
 decisions and capability proposals, with lifecycle and authority rules enforced in code.
 
-It works standalone (outside STACK), one store per tenant, with replaceable governance. It
+It works standalone (outside ≡TACK), one store per tenant, with replaceable governance. It
 never authorizes production changes. External AI and sources are instruments, never the
 foundation, and never treated as verified knowledge.
 
