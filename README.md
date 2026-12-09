@@ -8,7 +8,7 @@ It works standalone (outside STACK), one store per tenant, with replaceable gove
 never authorizes production changes. External AI and sources are instruments, never the
 foundation, and never treated as verified knowledge.
 
-This is **increment 1 (foundation)**. Everything below says what exists now. Evidence labels
+The foundation is increment 1. Increments 2a (sources) and 2b (the AI port and investigation) have since been added on the same version, and the WATCHER_MCU adapter is unreleased (offline only). Everything below says what exists now. Evidence labels
 used in this repository: EXECUTED (run here), INSPECTED (read), INFERRED, UNKNOWN.
 
 Core is Python 3.11+ standard library only (sqlite3 included). Apache-2.0, Copyright 2026
