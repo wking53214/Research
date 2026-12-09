@@ -4,15 +4,17 @@ A governed research laboratory kept as a durable, tamper-evident, resumable rese
 objectives, questions, hypotheses, sources, evidence, experiments, findings, contradictions,
 decisions and capability proposals, with lifecycle and authority rules enforced in code.
 
-It works standalone (outside STACK), one store per tenant, with replaceable governance. It
+It works standalone (outside ≡TACK), one store per tenant, with replaceable governance. It
 never authorizes production changes. External AI and sources are instruments, never the
 foundation, and never treated as verified knowledge.
 
-This is **increment 1 (foundation)**. Everything below says what exists now. Evidence labels
+The foundation is increment 1. Increments 2a (sources) and 2b (the AI port and investigation) have since been added on the same version, and the WATCHER_MCU adapter is unreleased (offline only). Everything below says what exists now. Evidence labels
 used in this repository: EXECUTED (run here), INSPECTED (read), INFERRED, UNKNOWN.
 
 Core is Python 3.11+ standard library only (sqlite3 included). Apache-2.0, Copyright 2026
 William N. King.
+
+**Contents:** [Role within ≡TACK](#role-within-tack) | [What is implemented](#what-is-implemented) | [File formats and CLI limits](#file-formats-and-cli-limits) | [Designed only](#designed-only) | [Not implemented yet](#not-implemented-yet) | [Quickstart](#quickstart) | [Rules enforced in code](#rules-enforced-in-code) | [Acceptance criteria](#acceptance-criteria) | [Tests](#tests) | [Layout](#layout)
 
 ## Role within ≡TACK
 
@@ -20,7 +22,7 @@ William N. King.
 - **Authority matrix.** Evidence generation and verification of its own store (hash-chained SQLite log, `verify()`, bundle verification), and enforcement of its own lifecycle rules (an author cannot review or accept its own record, and no AI can record a governance disposition). It does not authenticate principals (identities are claims), define governance beyond one disposition record, or authorize production changes. AI output is always a proposal.
 - **Does not own.** Governance seats or quorum, evidence ownership (TIE, HERALD and CCC keep their roles), or any live AI call (no credential exists, so the WATCHER_MCU path has never run).
 - **Depends on.** The standard library only. WATCHER_MCU through an adapter that has only been tested offline.
-- **Depended on by.** UNKNOWN (not inspected here).
+- **Depended on by.** UNKNOWN (not inspected here). On 2026-12-09 a search of the other repositories' source for `research_lab` found no importer; the only mention is in the WATCHER_MCU README, which says the direction is the reverse (Research's optional adapter calls WATCHER_MCU's `watcher.port.complete`). Not a proof that no private consumer exists.
 - **Fail behavior.** Closed on chain damage (`verify()` detects edited events, reordered events and deletion from the middle of the chain; deleting the last events is not detected unless an anchor of the head is set, see `docs/SECURITY.md`) and on policy violations before a provider call. Weaker: per `docs/SECURITY.md`, with no signer and no anchor, someone who can rewrite the whole file can recompute the chain and produce a log that still validates; a signer whose key they lack, or an anchor, detects that.
 
 ## What is implemented
@@ -46,6 +48,15 @@ William N. King.
 Identities are claims in increment 1. A `Principal` or `Actor` id is checked against the
 genesis entitlement set and the authority rules, but it is not authenticated. See
 `docs/SECURITY.md`.
+
+## File formats and CLI limits
+
+Read from `research_lab/store.py`, `export.py` and `cli.py` on 2026-12-09.
+
+- **Store.** One SQLite file per store. Its `events` table has the columns `seq`, `tenant`, `event_type`, `payload`, `prev_hash`, `hash`, `key_id` and `signature`; triggers refuse any UPDATE or DELETE of a row. Source blobs go in a directory beside it, `<db>.blobs/<tenant>/`, unless `--blob-root` names another.
+- **Bundle.** `export` writes JSON lines (schema `research_lab.bundle/1`). Line 1 is a header (schema, store schema version, tenant, event count, head hash, genesis governance issuers); each later line is one event as canonical JSON. The same store gives the same bytes. Export refuses a store that does not verify. There is no import or merge.
+- **The CLI opens a store with no signer and no anchor.** So from the command line, `verify` has the weaker guarantee described under "Fail behavior" above: it catches edits, reordering and deletion from the middle, but not deleted tail events and not a full rewrite by someone who can rewrite the file. A signer or anchor can be passed only through the Python API (`Lab.create` and `Lab.open`).
+- **CI.** This repository has no CI workflow; tests are run by hand (see Tests).
 
 ## Designed only
 
