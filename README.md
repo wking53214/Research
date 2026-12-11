@@ -21,8 +21,8 @@ William N. King.
 - **What it is.** A standalone research ledger: a tamper-evident, resumable graph of objectives, questions, hypotheses, sources, evidence, findings and decisions, with lifecycle and authority rules enforced in code.
 - **Authority matrix.** Evidence generation and verification of its own store (hash-chained SQLite log, `verify()`, bundle verification), and enforcement of its own lifecycle rules (an author cannot review or accept its own record, and no AI can record a governance disposition). It does not authenticate principals (identities are claims), define governance beyond one disposition record, or authorize production changes. AI output is always a proposal.
 - **Does not own.** Governance seats or quorum, evidence ownership (TIE, HERALD and CCC keep their roles), or any live AI call (no credential exists, so the WATCHER_MCU path has never run).
-- **Depends on.** The standard library only. WATCHER_MCU through an adapter that has only been tested offline.
-- **Depended on by.** UNKNOWN (not inspected here). On 2026-12-09 a search of the other repositories' source for `research_lab` found no importer; the only mention is in the WATCHER_MCU README, which says the direction is the reverse (Research's optional adapter calls WATCHER_MCU's `watcher.port.complete`). Not a proof that no private consumer exists.
+- **Depends on.** The standard library only. WATCHER_MCU through an adapter that has only been tested offline. The live WATCHER_MCU path would also need CNS, because WATCHER_MCU's `watcher/evidence.py` imports `cns.run`.
+- **Depended on by.** None found. On 2026-12-11 a search of the `main` branch of 55 other repositories by the same owner (code, packaging and CI files, `archive/` folders excluded) for `research_lab`, `stack-research-lab` and links to this repository found no importer and no dependency. The only mentions are in documentation: the WATCHER_MCU README, which says the direction is the reverse (Research's optional adapter calls WATCHER_MCU's `watcher.port.complete`), and archived notes in Graveyard. Not a proof that no private consumer exists.
 - **Fail behavior.** Closed on chain damage (`verify()` detects edited events, reordered events and deletion from the middle of the chain; deleting the last events is not detected unless an anchor of the head is set, see `docs/SECURITY.md`) and on policy violations before a provider call. Weaker: per `docs/SECURITY.md`, with no signer and no anchor, someone who can rewrite the whole file can recompute the chain and produce a log that still validates; a signer whose key they lack, or an anchor, detects that.
 
 ## What is implemented
@@ -31,7 +31,7 @@ William N. King.
 |---|---|---|
 | `research_lab.canonical` | Canonical JSON (sorted keys, compact, ASCII, NFC strings, non-finite floats refused, strict types) and full SHA-256 digests | implemented |
 | `research_lab.clock` | Injected clocks: `FixedClock`, `StepClock`, `SystemClock`. Timestamps are second-precision UTC strings | implemented |
-| `research_lab.records` | `Actor` (HUMAN, AI, SYSTEM, EXTERNAL, optional provider and model family), `Kind` (13 kinds), `EvidenceLabel`, immutable versioned `Record` envelope with stable entity id, version, tenant, body, origin, created_at, parents, provenance, disposition, full content digest and full entity digest | implemented |
+| `research_lab.records` | `Actor` (HUMAN, AI, SYSTEM, EXTERNAL, optional provider and model family), `Kind` (14 kinds), `EvidenceLabel`, immutable versioned `Record` envelope with stable entity id, version, tenant, body, origin, created_at, parents, provenance, disposition, full content digest and full entity digest | implemented |
 | `research_lab.store` | Append-only SQLite event log, hash chained with full SHA-256, genesis with tenant, schema version, governance issuers and entitled principals; `verify()` detects edited payload, deleted event (but not deleted tail events without an anchor), reordered event, sequence gap, wrong tenant, second genesis; `Signer` and `Anchor` protocols; `HmacSigner` (explicit key of at least 32 bytes, key id label, no default); `MemoryAnchor`; tenant scoping and default-deny principal check at open; no update or delete API; SQLite triggers refuse UPDATE and DELETE | implemented |
 | `research_lab.graph` | Materialized nodes, typed edges and run states rebuilt from the log; edge table of allowed (from kind, edge, to kind); queries: children, ancestors, history, contradictions of a hypothesis, open threads, traceability from objective to capability proposal (partial chains reported as partial) | implemented |
 | `research_lab.lifecycle` | Thread statuses (OPEN, DEFERRED, CLOSED, SUPERSEDED, REJECTED, REOPENED), finding stages (PROPOSED, REVIEWED, REPRODUCED, RECOMMENDED, ACCEPTED, ADMITTED, WITHDRAWN), transition tables, lab versus governance authority checks, self-review refusal | implemented |
@@ -88,11 +88,14 @@ is a model's output. (This paragraph used to say two implementations exist.)
 
 A source is an input the lab preserved: never evidence by itself, never verified knowledge.
 The blob store is a reproducibility cache; the native evidence owners (TIE, HERALD, CCC)
-keep their role and the lab references their ids.
+keep their role. The lab has no adapter for them and does not check their ids; a reference to one is an
+opaque string (for example a challenge's evidence reference).
 
 ## Quickstart
 
 Requires Python 3.11 or newer. Nothing to install for the core; run from the repository root.
+`pip install -e .` also installs a `research-lab` command that takes the same arguments as
+`python -m research_lab` (`pyproject.toml`, `[project.scripts]`).
 
 ```sh
 python -m research_lab init --db lab.sqlite --tenant acme --principal alice --issuer board-1 --at 2026-04-01T12:00:00Z
@@ -234,7 +237,7 @@ Each rule has positive and negative tests under `tests/`.
 
 ## Acceptance criteria
 
-The owner's 15 first-milestone criteria, with a conservative status for increment 1. Statuses:
+The owner's 15 first-milestone criteria, with a conservative status as of increments 1, 2a and 2b. Statuses:
 implemented, partially implemented, designed but unimplemented, not yet addressed. Evidence
 names the file or test that proves the claim; nothing beyond what the tests prove is claimed.
 
@@ -265,7 +268,7 @@ item 3 as not yet addressed; its row above says partially implemented.)
 `pytest` from the repository root (the `dev` extra lists it). In the build environment pytest
 was loaded from a local cache by a wrapper script; nothing was installed. Tests are
 deterministic, use injected clocks and temporary files, and make no network calls. The run
-record for this version is in `CHANGELOG.md`.
+record for this version is below.
 
 EXECUTED 2026-11-15 at `c7eb567`, Python 3.13: 359 passed, 1 deselected, 0 failed, with WATCHER_MCU not installed. With WATCHER_MCU installed in the same environment, `tests/test_watcher_port.py::test_the_live_example_without_watcher_installed_exits_2` failed, because that test assumed WATCHER_MCU is absent. It now runs the example in a child process that hides any installed `watcher` package. EXECUTED 2026-11-19, Python 3.13, with the source-actor change and its new tests (`tests/test_source_actor_rule.py`): 368 passed, 1 deselected, with a stand-in `watcher` package installed and again with none. Not run with the real WATCHER_MCU installed. Not run: any live provider call, CI.
 
