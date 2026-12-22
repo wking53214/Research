@@ -56,7 +56,7 @@ Read from `research_lab/store.py`, `export.py` and `cli.py` on 2026-12-09.
 - **Store.** One SQLite file per store. Its `events` table has the columns `seq`, `tenant`, `event_type`, `payload`, `prev_hash`, `hash`, `key_id` and `signature`; triggers refuse any UPDATE or DELETE of a row. Source blobs go in a directory beside it, `<db>.blobs/<tenant>/`, unless `--blob-root` names another.
 - **Bundle.** `export` writes JSON lines (schema `research_lab.bundle/1`). Line 1 is a header (schema, store schema version, tenant, event count, head hash, genesis governance issuers); each later line is one event as canonical JSON. The same store gives the same bytes. Export refuses a store that does not verify. There is no import or merge.
 - **The CLI opens a store with no signer and no anchor.** So from the command line, `verify` has the weaker guarantee described under "Fail behavior" above: it catches edits, reordering and deletion from the middle, but not deleted tail events and not a full rewrite by someone who can rewrite the file. A signer or anchor can be passed only through the Python API (`Lab.create` and `Lab.open`).
-- **CI.** This repository has no CI workflow; tests are run by hand (see Tests).
+- **CI.** `.github/workflows/tests.yml` runs the default test suite on Python 3.11, 3.12 and 3.13 for every pull request and every push to `main`. It does not run the `integration` test, which needs a WATCHER_MCU checkout (see Tests).
 
 ## Designed only
 
